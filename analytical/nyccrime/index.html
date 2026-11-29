@@ -335,12 +335,13 @@
     <p>Gaps are years with no complete report to the FBI and are left blank rather than estimated: Los Angeles 2021, Phoenix 2021, Chicago 1960, 1984 and 2021, Houston 1980&ndash;1981, Philadelphia 2019, Baltimore 1999 and 2021, Washington, DC 2021, Jacksonville 1988, 2018 and 2024. Jacksonville is shown from 1968, when the city merged with Duval County and its population more than doubled; earlier years cover a different area.</p>
     <p>A higher scale is used when a selected city's rate goes above New York's peak. The scale stays fixed for the whole timeline.</p>
     <h2>Sound</h2>
-    <p>Each year plays one note per line, in the key of E. New York City is a double bass and is inverted: a higher homicide rate plays a lower note, so the worst years sit at the bottom of the instrument. The United States is a cello and is not inverted: a higher rate plays a higher note. Both lines use the same step, one scale step per 2 homicides per 100,000, so the size of each line's movement is directly comparable.</p>
+    <p>Each year plays one note per line, in the key of E. New York City is a double bass and is inverted: a higher homicide rate plays a lower note, so the worst years sit at the bottom of the instrument. The United States is a cello and is not inverted: a higher rate plays a higher note. Every voice uses the same step, so the size of each line's movement is directly comparable: one scale step per 2 homicides per 100,000 with New York alone, widening in step with the chart's scale when a selected city needs more room.</p>
+    <p>Comparison cities are inverted like New York and voiced by the colour of their line: orange is a French horn, sage a clarinet, purple a harp. They enter just after the beat, a quarter of a year apart, and fall silent in years with no complete report. When two cities sit in different scales in the same year the notes clash; that dissonance is the gap between them.</p>
     <p>The scale darkens as the rate rises: E major under 8 per 100,000, E natural minor from 8 to 16, E Phrygian from 16 to 24, and E Locrian above 24. Listener studies rate modes with lowered scale notes as less happy and more tense (Temperley and Tan; Bostwick et al.).</p>
     <h2>Sources</h2>
     <p>New York City, 1960&ndash;2024: FBI UCR Return A as reported by the NYPD, via Jacob Kaplan's concatenated UCR files (<a href="https://www.openicpsr.org/openicpsr/project/100707" target="_blank" rel="noopener">openICPSR 100707</a>).</p>
     <p>United States, 1960&ndash;1978: FBI Uniform Crime Reports, published national estimates. 1979&ndash;2024: FBI Crime Data Explorer national estimates.</p>
-    <p>Audio: double bass samples from the VSCO 2 Community Edition (CC0); cello samples by flcellogrl via <a href="https://freesound.org/people/flcellogrl/packs/12408/" target="_blank" rel="noopener">Freesound</a> (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), prepared by Nicholas Brosowsky's <a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener">tonejs-instruments</a>. Playback by <a href="https://github.com/Tonejs/Tone.js" target="_blank" rel="noopener">Tone.js</a> (MIT).</p>
+    <p>Audio: double bass, French horn, clarinet and harp samples from the VSCO 2 Community Edition (CC0); cello samples by flcellogrl via <a href="https://freesound.org/people/flcellogrl/packs/12408/" target="_blank" rel="noopener">Freesound</a> (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), prepared by Nicholas Brosowsky's <a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener">tonejs-instruments</a>. Playback by <a href="https://github.com/Tonejs/Tone.js" target="_blank" rel="noopener">Tone.js</a> (MIT).</p>
   </div>
 
   <script src="data.js"></script>
@@ -767,12 +768,15 @@
     btnSkip.addEventListener('click', skip);
 
     // ── Sound ──
-    // Key of E. One scale step per STEP homicides per 100,000, the same for both lines.
-    // NYC = double bass, inverted (higher rate -> lower note), worst years near E1.
-    // US = cello, not inverted, starting from E4.
-    // The scale darkens with the line's own rate: major, natural minor, Phrygian, Locrian.
-    const STEP = 2;
-    const BASS_TOP_RATE = 31;          // rate that maps to the bass's lowest note
+    // Key of E. One scale step per STEP homicides per 100,000, the same for every voice.
+    // STEP follows the chart's vertical scale (yMax / 16): 2 with NYC alone, wider when a
+    // selected city raises the scale, so sound and picture zoom out together.
+    // NYC = double bass, inverted (higher rate -> lower note). US = cello, not inverted.
+    // Comparison cities are inverted like NYC, one instrument per slot colour:
+    // orange = French horn, sage = clarinet, purple = harp. Gap years are rests.
+    // The scale darkens with each line's own rate: major, natural minor, Phrygian, Locrian.
+    const stepSize = () => yMax / 16;
+    const topRate = () => yMax - 1;    // rate that maps to an inverted voice's lowest note
     const BASS_ROOT = 28;              // E1 (MIDI)
     const CELLO_ROOT = 64;             // E4 (MIDI)
     const MODES = [
@@ -784,17 +788,28 @@
     const modeFor = rate => MODES.find(m => rate < m.max).steps;
     const degreeToMidi = (root, deg, steps) => root + 12 * Math.floor(deg / 7) + steps[deg % 7];
 
-    function bassMidi(rate) {
-      const deg = Math.max(0, Math.round((BASS_TOP_RATE - rate) / STEP));
-      return degreeToMidi(BASS_ROOT, deg, modeFor(rate));
+    function invertedMidi(root, rate) {
+      const deg = Math.max(0, Math.round((topRate() - rate) / stepSize()));
+      return degreeToMidi(root, deg, modeFor(rate));
     }
+    const bassMidi = rate => invertedMidi(BASS_ROOT, rate);
     function celloMidi(rate) {
-      const deg = Math.max(0, Math.round(rate / STEP));
+      const deg = Math.max(0, Math.round(rate / stepSize()));
       return degreeToMidi(CELLO_ROOT, deg, modeFor(rate));
     }
 
+    // Comparison voices, keyed by line colour (slot)
+    const CITY_VOICES = {
+      '#E46C34': { dir: 'french-horn', root: 40, vol: -7, release: 1.0,     // E2
+                   notes: ['A1', 'C2', 'Ds2', 'G2', 'D3', 'F3', 'A3', 'C4', 'D5', 'F5'] },
+      '#A5AB76': { dir: 'clarinet', root: 52, vol: -8, release: 0.8,        // E3
+                   notes: ['D3', 'F3', 'As3', 'D4', 'F4', 'As4', 'D5', 'F5', 'As5', 'D6', 'Fs6'] },
+      '#86669A': { dir: 'harp', root: 76, vol: -6, release: 1.6,            // E5
+                   notes: ['A4', 'C5', 'E5', 'G5', 'B5', 'D6', 'F6', 'B6', 'D7', 'F7'] }
+    };
+
     const btnSound = document.getElementById('btn-sound');
-    const A = { on: false, loading: false, ready: false, bass: null, cello: null };
+    const A = { on: false, loading: false, ready: false, bass: null, cello: null, reverb: null, city: {} };
 
     function samplerUrls(names) {
       const o = {};
@@ -802,36 +817,62 @@
       return o;
     }
 
+    // Load a comparison voice the first time its slot is used with sound on.
+    function ensureCityVoice(color) {
+      if (!A.ready || A.city[color]) return;
+      const v = CITY_VOICES[color];
+      const smp = new Tone.Sampler({
+        urls: samplerUrls(v.notes),
+        baseUrl: `audio/${v.dir}/`,
+        release: v.release
+      }).connect(A.reverb);
+      smp.volume.value = v.vol;
+      A.city[color] = smp;
+    }
+    function ensurePickedVoices() { for (const p of picked) ensureCityVoice(p.color); }
+
     async function initAudio() {
       A.loading = true;
       btnSound.innerHTML = 'loading…';
       await Tone.start();
-      const reverb = new Tone.Reverb({ decay: 3.2, wet: 0.22 }).toDestination();
+      A.reverb = new Tone.Reverb({ decay: 3.2, wet: 0.22 }).toDestination();
       A.bass = new Tone.Sampler({
         urls: samplerUrls(['Fs1', 'G1', 'As1', 'C2', 'D2', 'E2', 'Fs2', 'Gs2', 'A2', 'Cs3', 'E3', 'Gs3', 'B3']),
         baseUrl: 'audio/contrabass/',
         release: 1.2
-      }).connect(reverb);
+      }).connect(A.reverb);
       A.cello = new Tone.Sampler({
         urls: samplerUrls(['A3', 'As3', 'B3', 'C4', 'Cs4', 'D4', 'Ds4', 'E4', 'F4', 'Fs4', 'G4', 'Gs4', 'A4', 'B4', 'C5']),
         baseUrl: 'audio/cello/',
         release: 1.0
-      }).connect(reverb);
+      }).connect(A.reverb);
       A.cello.volume.value = -5;
-      await Tone.loaded();
       A.ready = true;
+      ensurePickedVoices();
+      await Tone.loaded();
       A.loading = false;
     }
+
+    const noteName = midi => Tone.Frequency(midi, 'midi').toNote();
+    const vel = rate => 0.45 + 0.45 * Math.min(1, rate / topRate());
 
     function playYear(yr) {
       if (!A.on || !A.ready) return;
       const row = rowFor(yr);
-      const dur = S.phase === 'static' ? 0.7 : (YEAR_MS / 1000) * 1.15;
+      const stat = S.phase === 'static';
+      const dur = stat ? 0.7 : (YEAR_MS / 1000) * 1.15;
       const now = Tone.now();
-      const vN = 0.5 + 0.45 * Math.min(1, row.nyc.rate / BASS_TOP_RATE);
-      const vU = 0.45 + 0.4 * Math.min(1, row.us.rate / BASS_TOP_RATE);
-      A.bass.triggerAttackRelease(Tone.Frequency(bassMidi(row.nyc.rate), 'midi').toNote(), dur, now, vN);
-      A.cello.triggerAttackRelease(Tone.Frequency(celloMidi(row.us.rate), 'midi').toNote(), dur, now, vU);
+      if (A.bass.loaded) A.bass.triggerAttackRelease(noteName(bassMidi(row.nyc.rate)), dur, now, vel(row.nyc.rate) + 0.05);
+      if (A.cello.loaded) A.cello.triggerAttackRelease(noteName(celloMidi(row.us.rate)), dur, now, vel(row.us.rate));
+      // Cities enter staggered after the beat, a quarter of a year apart; gaps are rests.
+      picked.forEach((p, i) => {
+        const smp = A.city[p.color];
+        const rate = cityRate(p.key, row.y);
+        if (!smp || !smp.loaded || rate === null) return;
+        const off = stat ? 0.09 * (i + 1) : (YEAR_MS / 1000) * 0.25 * (i + 1);
+        const v = CITY_VOICES[p.color];
+        smp.triggerAttackRelease(noteName(invertedMidi(v.root, rate)), dur * 0.85, now + off, vel(rate));
+      });
     }
 
     btnSound.addEventListener('click', async () => {
@@ -925,6 +966,7 @@
     function applyPicked() {
       updateScale();
       layout();
+      if (typeof ensurePickedVoices === 'function') ensurePickedVoices();
       lastShown = null;
       renderChips();
       savePicked();
