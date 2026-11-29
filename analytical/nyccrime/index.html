@@ -120,6 +120,29 @@
     }
 
     .ctrl-btn[hidden] { display: none; }
+    .ctrl-btn.active { border-color: rgba(243, 166, 39, 0.85); }
+
+    .readout .vals .city { font-size: 13px; color: var(--cream); }
+    .readout .vals .city i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+    .readout .vals .city em { font-style: normal; opacity: 0.65; font-size: 11px; }
+
+    /* ── City picker ── */
+    .picker .hint { font-size: 12px; opacity: 0.7; margin-bottom: 10px; }
+    .picker .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+    .picker .chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 12px; border-radius: 999px;
+      background: rgba(255, 236, 212, 0.06);
+      border: 1px solid rgba(253, 229, 180, 0.22);
+      color: var(--cream); font-family: var(--font); font-size: 13px; letter-spacing: 0.03em;
+      cursor: pointer;
+    }
+    .picker .chip:hover:not(:disabled) { border-color: rgba(243, 166, 39, 0.7); }
+    .picker .chip:disabled { opacity: 0.35; cursor: default; }
+    .picker .chip .sw { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(253, 229, 180, 0.4); }
+    .picker .chip[aria-pressed="true"] { background: rgba(36, 74, 105, 1); border-color: rgba(253, 229, 180, 0.6); }
+    .picker .chip small { font-size: 10px; opacity: 0.6; letter-spacing: 0.08em; }
+    .picker .clear { margin-top: 10px; background: none; border: none; color: var(--amber); font-family: var(--font); font-size: 12px; letter-spacing: 0.1em; cursor: pointer; padding: 0; }
 
     .readout {
       position: fixed;
@@ -152,11 +175,14 @@
 
     .headline {
       margin-top: 12px;
-      max-width: 300px;
-      margin-left: auto;
+      max-width: 340px;
       font-size: 14px;
       line-height: 1.45;
       color: var(--paper);
+      background: rgba(36, 74, 105, 0.82);
+      padding: 10px 12px;
+      border-radius: 10px;
+      text-align: left;
       opacity: 0;
       transition: opacity 0.8s;
     }
@@ -232,18 +258,20 @@
     .panel a { color: var(--cream); }
 
     @media (max-width: 720px) {
-      .head { top: 18px; left: 16px; }
+      .head { top: 62px; left: 16px; }
       .head .brand img { width: 140px; }
       .head h1 { font-size: 19px; margin-top: 12px; }
       .head .sub { font-size: 10px; }
       .legend { font-size: 11px; gap: 12px; }
-      .readout { top: 140px; left: 16px; right: auto; text-align: left; display: flex; align-items: baseline; gap: 14px; }
+      .readout { top: 184px; left: 16px; right: auto; text-align: left; display: flex; align-items: baseline; gap: 14px; }
       .readout .year { font-size: 36px; }
       .readout .vals { font-size: 12px; margin-top: 0; line-height: 1.4; }
       .headline { display: none; }
       .notes-strip { display: none; }
       .controls { top: 12px; right: 12px; }
-      .ctrl-btn { height: 38px; min-width: 38px; padding: 0 10px; font-size: 12px; }
+      .controls { gap: 6px; }
+      .ctrl-btn { height: 38px; min-width: 38px; padding: 0 8px; font-size: 12px; }
+      .ctrl-btn .state { display: none; }
     }
   </style>
 </head>
@@ -258,12 +286,14 @@
       <span class="k-nyc"><i></i>new york city</span>
       <span class="k-us"><i></i>united states</span>
     </div>
+    <div class="headline" id="headline"></div>
   </div>
 
   <div class="controls">
     <button class="ctrl-btn" id="btn-skip" type="button">skip &rsaquo;&rsaquo;</button>
     <button class="ctrl-btn" id="btn-replay" type="button" hidden>replay</button>
-    <button class="ctrl-btn" id="btn-sound" type="button" aria-pressed="false">sound off</button>
+    <button class="ctrl-btn" id="btn-sound" type="button" aria-pressed="false">sound<span class="state"> off</span></button>
+    <button class="ctrl-btn" id="btn-cities" type="button" aria-expanded="false">cities</button>
     <button class="ctrl-btn" id="btn-notes" type="button" aria-expanded="false">notes</button>
   </div>
 
@@ -272,8 +302,8 @@
     <div class="vals">
       <div class="nyc" id="r-nyc"></div>
       <div class="us" id="r-us"></div>
+      <div id="r-cities"></div>
     </div>
-    <div class="headline" id="headline"></div>
   </div>
 
   <div class="notes-strip" id="strip">
@@ -283,6 +313,16 @@
     <button type="button" id="btn-notes-2">sources &amp; notes</button>
   </div>
 
+  <div class="panel picker" id="picker" role="dialog" aria-label="Compare cities">
+    <h2>Compare up to 3 cities</h2>
+    <p class="hint">New York City and the United States are always shown. Comparison cities are silent.</p>
+    <h2>Ten largest today</h2>
+    <div class="chips" id="chips-today"></div>
+    <h2>Ten largest in 1960</h2>
+    <div class="chips" id="chips-1960"></div>
+    <button type="button" class="clear" id="btn-clear">clear cities</button>
+  </div>
+
   <div class="panel" id="panel" role="dialog" aria-label="Notes and sources">
     <h2>What is counted</h2>
     <p>Murder and non-negligent manslaughter, as defined by the FBI Uniform Crime Reporting program, per 100,000 residents. Rates use the population figure reported alongside each count.</p>
@@ -290,6 +330,10 @@
     <p><sup>1</sup> 1960&ndash;1967: the NYPD's own crime reporting in this period is documented as unreliable (Chronopoulos, <em>Journal of Urban History</em>, 2015). The figures likely undercount crime, which makes the early baseline look safer than it was. Homicide is the category least affected, which is why it is shown here.</p>
     <p><sup>2</sup> 2021: the NYPD submitted no data to the FBI during the switch to the National Incident-Based Reporting System. The 2021 figure (488) is the NYPD's year-end count.</p>
     <p><sup>3</sup> US 2023&ndash;2024: FBI national estimates taken from a secondary copy of the Crime Data Explorer file. Provisional until checked against the FBI release.</p>
+    <h2>Comparison cities</h2>
+    <p>The ten largest cities after New York (Census Bureau estimates for July 2025) and the ten largest in the 1960 census. Los Angeles, Chicago, Houston and Philadelphia are on both lists. Figures are FBI UCR counts as reported by each city's police department, with the population the FBI recorded for that year.</p>
+    <p>Gaps are years with no complete report to the FBI and are left blank rather than estimated: Los Angeles 2021, Phoenix 2021, Chicago 1960, 1984 and 2021, Houston 1980&ndash;1981, Philadelphia 2019, Baltimore 1999 and 2021, Washington, DC 2021, Jacksonville 1988, 2018 and 2024. Jacksonville is shown from 1968, when the city merged with Duval County and its population more than doubled; earlier years cover a different area.</p>
+    <p>A higher scale is used when a selected city's rate goes above New York's peak. The scale stays fixed for the whole timeline.</p>
     <h2>Sound</h2>
     <p>Each year plays one note per line, in the key of E. New York City is a double bass and is inverted: a higher homicide rate plays a lower note, so the worst years sit at the bottom of the instrument. The United States is a cello and is not inverted: a higher rate plays a higher note. Both lines use the same step, one scale step per 2 homicides per 100,000, so the size of each line's movement is directly comparable.</p>
     <p>The scale darkens as the rate rises: E major under 8 per 100,000, E natural minor from 8 to 16, E Phrygian from 16 to 24, and E Locrian above 24. Listener studies rate modes with lowered scale notes as less happy and more tense (Temperley and Tan; Bostwick et al.).</p>
@@ -314,7 +358,7 @@
     const PAN_FULL = 10;        // years drawn when the view reaches full speed
     const HOLD_MS = 900;
     const SHRINK_MS = 1800;
-    const Y_MAX = 32;           // fixed vertical scale, per 100,000
+    let yMax = 32;              // vertical scale, per 100,000; fixed for the whole timeline, raised only when a selected city needs it
 
     const C = {
       navy: '#305D81', navyDeep: '#244a69', teal: '#3B8290', sage: '#A5AB76',
@@ -345,6 +389,28 @@
     const fNyc = linear(DATA.map(d => d.nyc.rate));
     const fUs = linear(DATA.map(d => d.us.rate));
 
+    // ── Comparison cities ──
+    const CITIES = window.NYCCRIME_CITIES || {};
+    const CITY_COLORS = ['#E46C34', '#A5AB76', '#86669A'];   // orange, sage, purple from the palette
+    let picked = [];                                           // [{ key, color }]
+    const cityRow = (key, yr) => {
+      const c = CITIES[key]; const i = yr - c.start;
+      return (i >= 0 && i < c.r.length) ? c.r[i] : null;
+    };
+    const cityRate = (key, yr) => { const r = cityRow(key, yr); return r && r[1] !== null ? r[3] : null; };
+    function cityAt(key, t) {
+      const y0 = Math.floor(t + 1e-6), a = cityRate(key, y0);
+      if (a === null) return null;
+      if (t - y0 < 1e-6) return a;
+      const b = cityRate(key, y0 + 1);
+      return b === null ? null : a + (b - a) * (t - y0);
+    }
+    function updateScale() {
+      let m = 30.66;
+      for (const p of picked) for (const r of CITIES[p.key].r) if (r[1] !== null && r[3] > m) m = r[3];
+      yMax = m <= 31 ? 32 : Math.ceil(m * 1.06 / 10) * 10;
+    }
+
     // ── Canvas setup ──
     const canvas = document.getElementById('chart');
     const ctx = canvas.getContext('2d');
@@ -364,7 +430,7 @@
         narrow,
         left: narrow ? 40 : 64,
         right: W - (narrow ? 24 : 48),
-        top: narrow ? 210 : 190,
+        top: (narrow ? 254 : 190) + picked.length * (narrow ? 16 : 21),
         tlTop: H - notesH - tlH,
         tlH,
         notesH
@@ -385,7 +451,7 @@
     };
 
     const xOf = yr => L.left + (yr - S.d0) / (S.d1 - S.d0) * (L.right - L.left);
-    const yOf = v => L.bottom - (v / Y_MAX) * (L.bottom - L.top);
+    const yOf = v => L.bottom - (v / yMax) * (L.bottom - L.top);
     const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     const rowFor = yr => DATA[Math.max(0, Math.min(DATA.length - 1, Math.round(yr) - FIRST))];
 
@@ -395,7 +461,8 @@
       ctx.font = `${L.narrow ? 10 : 11}px ${MONO}`;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      for (let v = 0; v <= 30; v += 10) {
+      const gStep = yMax > 60 ? 20 : 10;
+      for (let v = 0; v <= yMax - gStep * 0.4; v += gStep) {
         const y = yOf(v);
         ctx.strokeStyle = v === 0 ? 'rgba(253,229,180,0.30)' : 'rgba(253,229,180,0.10)';
         ctx.beginPath(); ctx.moveTo(L.left, y); ctx.lineTo(L.right, y); ctx.stroke();
@@ -417,6 +484,40 @@
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
       ctx.stroke();
+    }
+
+    // City line: thin colored stroke over a dark edge so it reads on the teal; breaks at gaps.
+    function drawCity(key, color, width, tEnd) {
+      const c = CITIES[key];
+      const a = Math.max(c.start, Math.floor(S.d0) - 1);
+      const end = Math.min(tEnd, S.d1 + 1);
+      if (end <= a) return;
+      const segs = [];
+      let cur = null;
+      for (let yr = a; yr <= Math.floor(end + 1e-6); yr++) {
+        const v = cityRate(key, yr);
+        if (v === null) { cur = null; continue; }
+        if (!cur) { cur = []; segs.push(cur); }
+        cur.push([xOf(yr), yOf(v)]);
+      }
+      const fy = Math.floor(end + 1e-6);
+      if (end - fy > 1e-6 && cur) {
+        const v = cityAt(key, end);
+        if (v !== null) cur.push([xOf(end), yOf(v)]);
+      }
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      for (const pass of [['rgba(36,74,105,0.85)', width + 3], [color, width]]) {
+        ctx.strokeStyle = pass[0];
+        ctx.lineWidth = pass[1];
+        for (const sg of segs) {
+          ctx.beginPath();
+          ctx.moveTo(sg[0][0], sg[0][1]);
+          for (let i = 1; i < sg.length; i++) ctx.lineTo(sg[i][0], sg[i][1]);
+          if (sg.length === 1) ctx.lineTo(sg[0][0] + 0.1, sg[0][1]);
+          ctx.stroke();
+        }
+      }
     }
 
     function glowDot(x, y, color, r, pulse) {
@@ -514,6 +615,8 @@
 
       const wN = (L.narrow ? 6 : 8) * (0.55 + 0.45 * S.lineW);
       const wU = (L.narrow ? 4 : 5) * (0.6 + 0.4 * S.lineW);
+      const wC = (L.narrow ? 2.5 : 3.5) * (0.7 + 0.3 * S.lineW);
+      for (const p of picked) drawCity(p.key, p.color, wC, S.t);
       drawSeries(fUs, C.cream, wU, S.t);
       drawSeries(fNyc, C.amber, wN, S.t);
 
@@ -527,6 +630,10 @@
         ctx.setLineDash([3, 5]);
         ctx.beginPath(); ctx.moveTo(x, L.top - 20); ctx.lineTo(x, L.bottom); ctx.stroke();
         ctx.setLineDash([]);
+        for (const p of picked) {
+          const v = cityRate(p.key, yr);
+          if (v !== null) glowDot(x, yOf(v), p.color, L.narrow ? 4 : 5, pulse);
+        }
         glowDot(x, yOf(row.us.rate), C.cream, L.narrow ? 6 : 7, pulse);
         glowDot(x, yOf(row.nyc.rate), C.amber, L.narrow ? 7 : 9, pulse);
       } else {
@@ -535,6 +642,10 @@
         const lr = rowFor(Math.floor(S.t + 1e-6));
         const vN = lr.nyc.rate, vU = lr.us.rate;
         if (x > L.left - 30 && x < W + 30) {
+          for (const p of picked) {
+            const v = cityAt(p.key, S.t);
+            if (v !== null) glowDot(x, yOf(v), p.color, L.narrow ? 4 : 6, pulse);
+          }
           glowDot(x, yU, C.cream, L.narrow ? 7 : 8, pulse);
           glowDot(x, yN, C.amber, L.narrow ? 8 : 11, pulse);
           dotLabels(x, yN, yU, vN, vU);
@@ -550,6 +661,7 @@
     const elYear = document.getElementById('r-year');
     const elNyc = document.getElementById('r-nyc');
     const elUs = document.getElementById('r-us');
+    const elCities = document.getElementById('r-cities');
     let lastShown = null;
 
     function sup(n) { return `<sup>${n}</sup>`; }
@@ -564,6 +676,13 @@
       const uNote = row.us.src === 'prov' ? sup(3) : '';
       elNyc.innerHTML = `nyc ${row.nyc.rate.toFixed(1)}${nNote} <small>(${row.nyc.n.toLocaleString()})</small>`;
       elUs.innerHTML = `us ${row.us.rate.toFixed(1)}${uNote} <small>(${row.us.n.toLocaleString()})</small>`;
+      elCities.innerHTML = picked.map(p => {
+        const c = CITIES[p.key], r = cityRow(p.key, row.y);
+        const label = c.name.toLowerCase();
+        const val = !r ? '<em>not shown</em>' : r[1] === null ? '<em>no complete report</em>'
+          : `${r[3].toFixed(1)} <small>(${r[1].toLocaleString()})</small>`;
+        return `<div class="city"><i style="background:${p.color}"></i>${label} ${val}</div>`;
+      }).join('');
     }
 
     // ── Sequencer ──
@@ -685,7 +804,7 @@
 
     async function initAudio() {
       A.loading = true;
-      btnSound.textContent = 'loading…';
+      btnSound.innerHTML = 'loading…';
       await Tone.start();
       const reverb = new Tone.Reverb({ decay: 3.2, wet: 0.22 }).toDestination();
       A.bass = new Tone.Sampler({
@@ -717,14 +836,15 @@
 
     btnSound.addEventListener('click', async () => {
       if (A.loading) return;
-      if (!window.Tone) { btnSound.textContent = 'sound unavailable'; return; }
+      if (!window.Tone) { btnSound.innerHTML = 'no sound'; return; }
       if (!A.ready) {
         try { await initAudio(); }
-        catch (err) { A.loading = false; btnSound.textContent = 'sound unavailable'; return; }
+        catch (err) { A.loading = false; btnSound.innerHTML = 'no sound'; return; }
       }
       A.on = !A.on;
       Tone.getDestination().mute = !A.on;
-      btnSound.textContent = A.on ? 'sound on' : 'sound off';
+      btnSound.innerHTML = `sound<span class="state"> ${A.on ? 'on' : 'off'}</span>`;
+      btnSound.classList.toggle('active', A.on);
       btnSound.setAttribute('aria-pressed', String(A.on));
     });
     btnReplay.addEventListener('click', replay);
@@ -763,10 +883,67 @@
     // ── Notes panel ──
     const panel = document.getElementById('panel');
     const btnNotes = document.getElementById('btn-notes');
+    const picker = document.getElementById('picker');
+    const btnCities = document.getElementById('btn-cities');
     function togglePanel() {
       const open = panel.classList.toggle('open');
       btnNotes.setAttribute('aria-expanded', String(open));
+      if (open) { picker.classList.remove('open'); btnCities.setAttribute('aria-expanded', 'false'); }
     }
+    function togglePicker() {
+      const open = picker.classList.toggle('open');
+      btnCities.setAttribute('aria-expanded', String(open));
+      if (open) { panel.classList.remove('open'); btnNotes.setAttribute('aria-expanded', 'false'); }
+    }
+    btnCities.addEventListener('click', togglePicker);
+
+    // ── City picker ──
+    const MAX_PICK = 3;
+    function renderChips() {
+      for (const g of ['today', '1960']) {
+        const box = document.getElementById('chips-' + g);
+        box.innerHTML = '';
+        for (const key of Object.keys(CITIES)) {
+          const c = CITIES[key];
+          if (c.group !== g) continue;
+          const p = picked.find(q => q.key === key);
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip';
+          b.setAttribute('aria-pressed', String(!!p));
+          b.disabled = !p && picked.length >= MAX_PICK;
+          b.innerHTML = `<span class="sw" style="background:${p ? p.color : 'transparent'}"></span>${c.name}` +
+            (g === 'today' && c.t1960 ? ' <small>1960 TOP 10</small>' : '');
+          b.addEventListener('click', () => toggleCity(key));
+          box.appendChild(b);
+        }
+      }
+    }
+    function savePicked() {
+      try { localStorage.setItem('nyccrime-cities', JSON.stringify(picked.map(p => p.key))); } catch (e) {}
+    }
+    function applyPicked() {
+      updateScale();
+      layout();
+      lastShown = null;
+      renderChips();
+      savePicked();
+    }
+    function toggleCity(key) {
+      const i = picked.findIndex(p => p.key === key);
+      if (i >= 0) picked.splice(i, 1);
+      else if (picked.length < MAX_PICK) {
+        const used = picked.map(p => p.color);
+        picked.push({ key, color: CITY_COLORS.find(c => !used.includes(c)) });
+      }
+      applyPicked();
+    }
+    document.getElementById('btn-clear').addEventListener('click', () => { picked = []; applyPicked(); });
+    try {
+      const saved = JSON.parse(localStorage.getItem('nyccrime-cities') || '[]');
+      for (const k of saved) if (CITIES[k] && picked.length < MAX_PICK) picked.push({ key: k, color: CITY_COLORS[picked.length] });
+    } catch (e) {}
+    applyPicked();
     btnNotes.addEventListener('click', togglePanel);
     document.getElementById('btn-notes-2').addEventListener('click', togglePanel);
 
