@@ -244,26 +244,27 @@ button { cursor: pointer; touch-action: manipulation; }
 .vol-range::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0; }
 
 /* ---------- Lights small ---------- */
-.light-small { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
-.lamp-row { display: flex; align-items: center; gap: 16px; }
-.lamp-text { display: flex; flex-direction: column; gap: 2px; }
+/* Living Room Lamp at the top (original circle size, centered), lava lamp below at the same width. */
+.light-small { --lamp-w: min(150px, 80%); flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.lamp-row { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.lamp-text { display: flex; flex-direction: column; align-items: center; gap: 0; line-height: 1.25; }
 .light-toggle {
-  width: 84px; flex: none; aspect-ratio: 1; border-radius: 50%; border: 0;
+  width: var(--lamp-w); flex: none; aspect-ratio: 1; border-radius: 50%; border: 0;
   background: var(--card-2); color: var(--muted);
   display: flex; align-items: center; justify-content: center;
   transition: box-shadow 0.3s, background 0.3s;
 }
-.light-toggle .icon { width: 38px; height: 38px; }
+.light-toggle .icon { width: 56px; height: 56px; }
 
 /* Lava lamp button: Bob's lamp artwork, lava canvas showing through the clear glass. */
 .lava-btn {
-  flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
-  background: transparent; border: 0; padding: 4px 0 0; position: relative; text-align: center;
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: transparent; border: 0; padding: 0; position: relative; text-align: center;
   overflow: hidden; /* keeps the glow inside the panel */
 }
 .lava-btn:disabled { opacity: 0.5; }
 .lava-btn .lamp-text { align-items: center; }
-.lava-lamp { position: relative; flex: 1; min-height: 0; aspect-ratio: 372 / 929; max-width: 100%; }
+.lava-lamp { position: relative; flex: none; width: var(--lamp-w); aspect-ratio: 372 / 929; }
 /* Warm glow behind the lamp while it's on (static, so it costs nothing per frame). */
 .lava-lamp::before {
   content: ""; position: absolute; left: -40%; right: -40%; top: 5%; bottom: 25%;
@@ -448,10 +449,13 @@ button { cursor: pointer; touch-action: manipulation; }
   .sonos-src { aspect-ratio: auto; height: 96px; gap: 6px; }
   .sonos-src .icon { width: 30px; height: 30px; }
 
-  .light-toggle { width: 72px; flex: none; }
+  /* Phones: original compact lamp row (72 px circle), lava lamp the same width. */
+  .light-small { --lamp-w: 72px; align-items: stretch; }
+  .lamp-row { flex-direction: row; justify-content: flex-start; gap: 16px; }
+  .lamp-text { align-items: flex-start; }
   .light-toggle .icon { width: 32px; height: 32px; }
-  .lava-btn { flex: none; }
-  .lava-lamp { flex: none; height: 220px; }
+  .lava-btn { flex-direction: row; justify-content: flex-start; gap: 16px; }
+  .lava-btn .lamp-text { align-items: flex-start; }
 
   .light-pane { grid-template-columns: 1fr; }
   .bright-track { width: 100%; min-height: 200px; }

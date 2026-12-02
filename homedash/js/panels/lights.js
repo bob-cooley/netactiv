@@ -12,12 +12,13 @@ export const lights = {
   title: "Lights",
 
   small(body) {
-    // Living Room Lamp: a row at the top.
+    // Living Room Lamp: original size and layout, at the top of the panel.
     const btn = el("button", { class: "light-toggle", "aria-pressed": "false",
       onclick: () => attempt(() => call("light.set", { on: !current.on }), "Light") }, icon("bulb"));
     const label = el("div", { class: "light-label" });
     const name = el("div", { class: "light-name" }, CONFIG.light.name);
     const lampRow = el("div", { class: "lamp-row" }, btn, el("div", { class: "lamp-text" }, name, label));
+    // Lava lamp below, the same width as the lamp circle.
 
     // Lava lamp: the lamp artwork is the button; animated lava while the plug is on.
     const lava = lavaLamp();
