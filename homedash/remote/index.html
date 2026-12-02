@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0d0d0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TV Remote">
+<title>Apple TV Remote</title>
+<style>
+  :root {
+    --bg: #0d0d0f; --panel: #1a1a1e; --panel-2: #26262b; --line: #3a3a41;
+    --text: #f2f2f5; --muted: #a8a8b3; --accent: #0a84ff; --focus: #ffd60a; --bad: #ff8a80;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif; }
+  body { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  /* No double-tap zoom or text selection when pressing controls quickly. */
+  html, body, button, .screen-wrap, select, input { touch-action: manipulation; }
+  button, .btn, .dpad, .card h2, .hint, .status { -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .layout { display: grid; gap: 14px; max-width: 1600px; margin: 0 auto;
+    grid-template-columns: 1fr; }
+  @media (min-width: 1000px) {
+    .layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  }
+
+  /* screen */
+  .screen-wrap { position: relative; background: #000; border-radius: var(--radius);
+    overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--line);
+    touch-action: none; user-select: none; -webkit-user-select: none; }
+  .screen-wrap img { width: 100%; height: 100%; object-fit: contain; display: block;
+    pointer-events: none; -webkit-user-drag: none; user-select: none; }
+  .screen-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+    padding: 20px; color: var(--muted); pointer-events: none; }
+  .screen-msg[hidden] { display: none; }
+  .picture-off { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center;
+    gap: 10px; text-align: center; padding: 20px; color: var(--muted); background: #000; }
+  .picture-off[hidden] { display: none; }
+  .picture-off p { margin: 0; }
+  .picture-off .btn { padding: 10px 22px; font-size: 1.05rem; }
+  .flash { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    background: rgba(0,0,0,.6); color: #fff; padding: 8px 16px; border-radius: 999px;
+    font-size: 1.1rem; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .flash.show { opacity: 1; transition: none; }
+  .status { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; color: var(--muted);
+    font-size: .9rem; margin-top: 8px; min-height: 1.4em; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #777;
+    margin-right: 6px; vertical-align: middle; }
+  .dot.live { background: #30d158; } .dot.bad { background: var(--bad); }
+  .hint { color: var(--muted); font-size: .85rem; }
+
+  /* controls */
+  .controls { display: grid; gap: 14px; }
+  .card { background: var(--panel); border-radius: var(--radius); padding: 14px; border: 1px solid var(--line); }
+  .card h2 { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 10px; font-weight: 600; }
+
+  .dpad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    gap: 8px; width: min(100%, 260px); aspect-ratio: 1; margin: 0 auto; }
+  .dpad button, .btn { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px;
+    min-height: 48px; display: grid; place-items: center; font-size: 1rem; }
+  .dpad button:active, .btn:active, .dpad button.pressed, .btn.pressed { background: var(--accent); border-color: var(--accent); }
+  .dpad .up { grid-area: 1 / 2; } .dpad .left { grid-area: 2 / 1; } .dpad .ok { grid-area: 2 / 2; border-radius: 50%; font-weight: 600; }
+  .dpad .right { grid-area: 2 / 3; } .dpad .down { grid-area: 3 / 2; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .row.two { grid-template-columns: repeat(2, 1fr); }
+  .btn small { display: block; color: var(--muted); font-size: .7rem; }
+
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .apps .btn { min-height: 44px; padding: 6px 8px; font-size: .9rem; text-align: center; line-height: 1.2; }
+  details summary { cursor: pointer; color: var(--muted); font-size: .9rem; margin-top: 10px; }
+  .all-apps { max-height: 260px; overflow: auto; margin-top: 8px; display: grid; gap: 4px; }
+  .all-apps label { display: flex; gap: 8px; align-items: center; padding: 6px 4px; border-radius: 8px; }
+  .all-apps label:hover { background: var(--panel-2); }
+  .all-apps button { margin-left: auto; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 2px 10px; }
+
+  .text-row { display: flex; gap: 8px; }
+  #kbHint { margin: 10px 0 0; } /* no extra space under the last line, so bottom padding matches the top */
+  input[type=text] { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }
+  .primary { background: var(--accent); border-color: var(--accent); color: #fff; padding: 0 14px; }
+
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .switch input { width: 44px; height: 26px; accent-color: var(--accent); }
+  .code { font-variant-numeric: tabular-nums; letter-spacing: .2em; font-size: 1.2rem; }
+  .err { color: var(--bad); }
+  kbd { background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font-size: .8rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main class="layout">
+  <section aria-label="Apple TV screen">
+    <div class="screen-wrap" id="screen" tabindex="0"
+         aria-label="Apple TV screen. Tap to select, drag to scroll. Arrow keys also work when focused.">
+      <img id="video" alt="Live view of the Apple TV screen" draggable="false">
+      <div class="screen-msg" id="screenMsg" hidden></div>
+      <div class="picture-off" id="pictureOff">
+        <p>Picture is off, so the TV keeps its sound.<br>Drag and tap here still control the TV.</p>
+        <button class="btn primary" id="showPicture" type="button">Show picture <small>P</small></button>
+        <p class="hint">The TV loses its sound while the picture is on.</p>
+      </div>
+      <div class="flash" id="flash" aria-hidden="true"></div>
+    </div>
+    <div class="status" role="status" aria-live="polite">
+      <span><span class="dot" id="videoDot"></span><span id="videoText">Picture off</span></span>
+      <button class="btn" id="pictureToggle" type="button" style="min-height:32px;padding:0 12px">Show picture</button>
+      <span id="nowPlaying"></span>
+      <span id="errorText" class="err"></span>
+    </div>
+    <p class="hint">Keyboard: arrows move, <kbd>Return</kbd> select, <kbd>Esc</kbd> or <kbd>Backspace</kbd> back,
+      <kbd>H</kbd> home, <kbd>Space</kbd> play/pause, <kbd>+</kbd> <kbd>−</kbd> Sonos volume, <kbd>M</kbd> mute, <kbd>P</kbd> picture on/off, <kbd>/</kbd> type text. On the picture: tap to select the highlighted item, drag to scroll.</p>
+  </section>
+
+  <section class="controls" aria-label="Remote controls">
+    <div class="card">
+      <h2>Type into the TV</h2>
+      <form class="text-row" id="textForm">
+        <label for="textInput" class="sr-only">Text to send to the selected TV text field</label>
+        <input type="text" id="textInput" placeholder="Search text, e.g. Archer" autocomplete="off" autocapitalize="off">
+        <button class="btn primary" type="submit">Send</button>
+      </form>
+      <p class="hint" id="kbHint">Select a search field on the TV first.<br>Send replaces what is in the field.</p>
+    </div>
+
+    <div class="card">
+      <h2>Remote</h2>
+      <div class="dpad">
+        <button class="up" data-key="up" aria-label="Up">▲</button>
+        <button class="left" data-key="left" aria-label="Left">◀</button>
+        <button class="ok" data-key="select" aria-label="Select">OK</button>
+        <button class="right" data-key="right" aria-label="Right">▶</button>
+        <button class="down" data-key="down" aria-label="Down">▼</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-key="menu">Back<small>Esc</small></button>
+        <button class="btn" data-key="home">Home<small>H</small></button>
+        <button class="btn" data-key="play_pause">Play/Pause<small>Space</small></button>
+      </div>
+      <div class="row">
+        <button class="btn" data-key="volume_down" aria-label="Sonos volume down">Vol −</button>
+        <button class="btn" data-key="mute" id="volBtn" aria-label="Sonos volume. Press to mute or unmute">
+          <span id="volText">–</span><small id="volSub">Sonos</small></button>
+        <button class="btn" data-key="volume_up" aria-label="Sonos volume up">Vol +</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-key="skip_back" aria-label="Skip back">« Skip</button>
+        <button class="btn" id="powerOn">TV on</button>
+        <button class="btn" id="powerOff">Sleep</button>
+      </div>
+    </div>
+
+
+    <div class="card">
+      <h2>Apps</h2>
+      <div class="apps" id="favApps"><span class="hint">Loading apps…</span></div>
+      <details id="allAppsBox">
+        <summary>All apps (tick to pin above)</summary>
+        <div class="all-apps" id="allApps"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Settings</h2>
+      <div class="switch">
+        <label for="autostart">Start this remote when the Mac logs in</label>
+        <input type="checkbox" id="autostart" role="switch">
+      </div>
+      <div class="switch" style="margin-top:12px">
+        <label for="pictureTimeout">Picture turns off after</label>
+        <select id="pictureTimeout" style="font:inherit;padding:6px 8px;border-radius:8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line)">
+          <option value="10">10 s without input</option>
+          <option value="20" selected>20 s without input</option>
+          <option value="45">45 s without input</option>
+          <option value="90">90 s without input</option>
+        </select>
+      </div>
+      <div class="switch" style="margin-top:12px">
+        <label for="dragMode">Drag mode</label>
+        <select id="dragMode" style="font:inherit;padding:6px 8px;border-radius:8px;background:var(--panel-2);color:var(--text);border:1px solid var(--line)">
+          <option value="step">Step (one item at a time)</option>
+          <option value="glide">Glide (like the Siri Remote)</option>
+        </select>
+      </div>
+      <div class="switch" style="margin-top:12px">
+        <label for="dragSpeed">Drag speed</label>
+        <input type="range" id="dragSpeed" min="0.5" max="3" step="0.25" value="1" style="width:140px">
+      </div>
+      <div class="switch" style="margin-top:12px">
+        <label for="dragReverse">Reverse drag direction</label>
+        <input type="checkbox" id="dragReverse" role="switch">
+      </div>
+      <p class="hint" id="codeLine"></p>
+    </div>
+  </section>
+</main>
+
+<script src="remote-shim.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+// Block pinch and double-click zoom. Double-tap zoom is stopped by touch-action: manipulation.
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
+
+const errorText = $("errorText");
+let errTimer;
+function showError(msg) {
+  errorText.textContent = msg;
+  clearTimeout(errTimer);
+  errTimer = setTimeout(() => (errorText.textContent = ""), 6000);
+}
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  if (r.status === 401) { location.href = "/login"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error((await r.text()) || r.statusText);
+  return r.json();
+}
+
+/* ---------- keys ---------- */
+const LABELS = { up: "▲", down: "▼", left: "◀", right: "▶", select: "OK", menu: "Back", home: "Home",
+  play_pause: "⏯", skip_back: "« Skip", volume_up: "Vol +", volume_down: "Vol −", mute: "Mute" };
+const flash = $("flash");
+let flashTimer;
+function showFlash(key) {
+  flash.textContent = LABELS[key] || key;
+  flash.classList.add("show");
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => flash.classList.remove("show"), 150);
+}
+async function press(key, flash = false) {
+  if (flash) showFlash(key);  // only the on-screen remote buttons flash a label
+  const b = document.querySelector(`[data-key="${key}"]`);
+  if (b) { b.classList.add("pressed"); setTimeout(() => b.classList.remove("pressed"), 150); }
+  try {
+    const r = await api("/api/key", { key });
+    if (r.sonos) showVolume(r.sonos);
+  } catch (e) { showError(e.message); }
+}
+document.querySelectorAll("[data-key]").forEach((b) =>
+  b.addEventListener("click", () => press(b.dataset.key, true)));
+
+const KEYMAP = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+  Enter: "select", Escape: "menu", Backspace: "menu", h: "home", H: "home", " ": "play_pause",
+  "+": "volume_up", "=": "volume_up", "-": "volume_down", m: "mute", M: "mute" };
+document.addEventListener("keydown", (e) => {
+  const t = e.target;
+  if (t.matches("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "/") { e.preventDefault(); $("textInput").focus(); return; }
+  if (e.key === "p" || e.key === "P") { e.preventDefault(); setPicture(!pictureOn); return; }
+  // Let Enter/Space activate a focused button normally.
+  if ((e.key === "Enter" || e.key === " ") && t.matches("button, summary, input")) return;
+  const key = KEYMAP[e.key];
+  if (key) { e.preventDefault(); if (!e.repeat || key !== "select") press(key); }
+});
+
+/* ---------- drag on the picture ---------- */
+// A tap or click selects. A drag works in one of two modes (Settings card):
+//  Step:  every fixed drag distance sends one arrow press. Predictable, no gliding.
+//  Glide: the drag is sent live as a finger on the Siri Remote touch surface.
+//         Only a clear flick keeps gliding after release.
+const screen = $("screen");
+const TAP_SLOP = 8;            // px of movement before a press counts as a drag
+const SEND_MS = 16;            // glide: touch event interval (matches pyatv's touchpad timing)
+const STEP_FRACTION = 0.12;    // step: drag distance per item, as a share of picture width (about one home-screen icon)
+const GLIDE_UNITS = 500;       // glide: touch-surface units per picture width (surface is 0..1000)
+const FLICK_PX_PER_MS = 0.6;   // glide: release speed above this keeps gliding
+
+let touchWs = null;
+function connectTouch() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  touchWs = new WebSocket(proto + "//" + location.host + "/ws/touch");
+  touchWs.onmessage = (m) => { try { const d = JSON.parse(m.data); if (d.error) showError(d.error); } catch (_) {} };
+  touchWs.onclose = () => setTimeout(connectTouch, 2000);
+}
+connectTouch();
+function sendTouch(t, x, y) {
+  if (touchWs && touchWs.readyState === WebSocket.OPEN)
+    touchWs.send(JSON.stringify({ t, x: Math.round(x), y: Math.round(y) }));
+}
+
+// Arrow presses from step mode go out one at a time, in order.
+let keyQueue = Promise.resolve(), queued = 0;
+function queueKey(key) {
+  if (queued >= 8) return;            // very fast drags: drop extras instead of lagging behind
+  queued++;
+  keyQueue = keyQueue.then(() => api("/api/key", { key }).catch((e) => showError(e.message)))
+                     .finally(() => queued--);
+}
+
+function sensitivity() { return parseFloat($("dragSpeed").value) || 1; }
+function reversed() { return $("dragReverse").checked; }
+function mode() { return $("dragMode").value; }
+
+let drag = null;
+// Stop the browser's own image drag and text selection from taking over the gesture.
+screen.addEventListener("dragstart", (e) => e.preventDefault());
+screen.addEventListener("pointerdown", (e) => {
+  if (drag) return;
+  e.preventDefault();
+  screen.focus();
+  screen.setPointerCapture(e.pointerId);
+  drag = { id: e.pointerId, mode: mode(), sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY,
+           started: false, ax: 0, ay: 0, axis: null, px: 500, py: 500, timer: null, samples: [] };
+});
+
+screen.addEventListener("pointermove", (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.started) {
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < TAP_SLOP) return;
+    drag.started = true;
+    if (drag.mode === "glide") {
+      sendTouch("p", 500, 500);
+      drag.timer = setInterval(() => sendTouch("m", drag.px, drag.py), SEND_MS);
+    }
+  }
+  const dir = reversed() ? -1 : 1;
+  // Vertical is flipped by default: drag up to move down the screen, like scrolling a page.
+  const dx = (e.clientX - drag.lx) * dir, dy = -(e.clientY - drag.ly) * dir;
+  drag.lx = e.clientX; drag.ly = e.clientY;
+  const width = screen.getBoundingClientRect().width;
+
+  if (drag.mode === "step") {
+    const step = (width * STEP_FRACTION) / sensitivity();
+    drag.ax += dx; drag.ay += dy;
+    // Lock to the first axis that reaches a step, so a slightly diagonal drag stays in its row.
+    if (!drag.axis) {
+      if (Math.abs(drag.ax) >= step) drag.axis = "x";
+      else if (Math.abs(drag.ay) >= step) drag.axis = "y";
+    }
+    if (drag.axis === "x") {
+      while (Math.abs(drag.ax) >= step) {
+        queueKey(drag.ax > 0 ? "right" : "left");
+        drag.ax -= Math.sign(drag.ax) * step;
+      }
+    } else if (drag.axis === "y") {
+      while (Math.abs(drag.ay) >= step) {
+        queueKey(drag.ay > 0 ? "down" : "up");
+        drag.ay -= Math.sign(drag.ay) * step;
+      }
+    }
+    return;
+  }
+
+  // Glide: picture width = GLIDE_UNITS of touch surface; clamp at the surface edges.
+  const k = (GLIDE_UNITS / width) * sensitivity();
+  drag.px = Math.min(1000, Math.max(0, drag.px + dx * k));
+  drag.py = Math.min(1000, Math.max(0, drag.py + dy * k));
+  const now = performance.now();
+  drag.samples.push({ t: now, x: e.clientX, y: e.clientY });
+  while (drag.samples.length && now - drag.samples[0].t > 100) drag.samples.shift();
+});
+
+function releaseSpeed(d) {
+  // px per ms over the last 100 ms; 0 if the pointer has been still.
+  const now = performance.now(), s = d.samples;
+  if (s.length < 2 || now - s[s.length - 1].t > 60) return 0;
+  const a = s[0], b = s[s.length - 1];
+  return Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, b.t - a.t);
+}
+
+function endDrag(e, cancelled) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag;
+  drag = null;
+  if (!d.started) {
+    if (!cancelled) press("select");
+    return;
+  }
+  if (d.mode !== "glide") return;
+  clearInterval(d.timer);
+  if (releaseSpeed(d) >= FLICK_PX_PER_MS && !cancelled) {
+    // A deliberate flick: release while moving so the TV keeps gliding.
+    sendTouch("m", d.px, d.py);
+    sendTouch("r", d.px, d.py);
+  } else {
+    // Hold still briefly before lifting, so the TV sees no speed and does not glide.
+    let n = 0;
+    const hold = setInterval(() => {
+      sendTouch("m", d.px, d.py);
+      if (++n >= 6) { clearInterval(hold); sendTouch("r", d.px, d.py); }
+    }, SEND_MS);
+  }
+}
+
+// Remember drag settings on this device.
+for (const [id, prop] of [["pictureTimeout", "value"], ["dragMode", "value"], ["dragSpeed", "value"], ["dragReverse", "checked"]]) {
+  const el = $(id), saved = localStorage.getItem("atv." + id);
+  if (saved !== null) el[prop] = prop === "checked" ? saved === "true" : saved;
+  el.addEventListener("change", () => localStorage.setItem("atv." + id, String(el[prop])));
+}
+screen.addEventListener("pointerup", (e) => endDrag(e, false));
+screen.addEventListener("pointercancel", (e) => endDrag(e, true));
+
+/* ---------- video (on demand) ---------- */
+// Capturing the Apple TV screen cuts the TV's sound, so the picture is off by default.
+// It turns on with "Show picture" (or P) and off again after a quiet spell with no
+// presses, drags or taps, or with "Hide picture". The server stops the capture ~2 s later.
+const video = $("video"), screenMsg = $("screenMsg");
+let pictureOn = false, videoLoaded = false, idleTimer = null, waitTimer = null;
+function idleSeconds() { return parseInt($("pictureTimeout").value, 10) || 20; }
+function setPicture(on) {
+  pictureOn = on;
+  clearTimeout(idleTimer); clearTimeout(waitTimer);
+  $("pictureOff").hidden = on;
+  $("pictureToggle").textContent = on ? "Hide picture" : "Show picture";
+  if (on) {
+    videoLoaded = false;
+    video.src = "screen.webp";
+    waitTimer = setTimeout(() => {
+      if (pictureOn && !videoLoaded && !(video.naturalWidth > 0)) {
+        screenMsg.hidden = false;
+        screenMsg.textContent = "Waiting for the TV picture. It appears when the TV screen changes, so press any button.";
+      }
+    }, 4000);
+    noteActivity();
+  } else {
+    video.removeAttribute("src");
+    video.src = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";   // closes the stream connection
+    screenMsg.hidden = true;
+  }
+  updatePictureStatus();
+}
+function noteActivity() {
+  if (!pictureOn) return;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => setPicture(false), idleSeconds() * 1000);
+}
+function updatePictureStatus() {
+  $("videoDot").className = "dot " + (pictureOn ? "live" : "");
+  $("videoText").textContent = pictureOn
+    ? "Picture on (TV sound off) · turns off after " + idleSeconds() + " s without input"
+    : "Picture off (TV sound on)";
+}
+video.addEventListener("load", () => { if (pictureOn) { videoLoaded = true; screenMsg.hidden = true; } });
+// Safari may not fire "load" for a live MJPEG stream, so also check the image size.
+setInterval(() => { if (pictureOn && video.naturalWidth > 1 && !screenMsg.hidden && screenMsg.textContent.startsWith("Waiting")) screenMsg.hidden = true; }, 1000);
+video.addEventListener("error", () => {
+  if (!pictureOn) return;
+  screenMsg.hidden = false;
+  screenMsg.textContent = "Picture stream stopped. Retrying…";
+  setTimeout(() => { if (pictureOn) video.src = "screen.webp"; }, 3000);
+});
+for (const id of ["showPicture", "pictureToggle"]) {
+  const b = $(id);
+  // Keep these clicks from also counting as a tap on the TV picture.
+  b.addEventListener("pointerdown", (e) => e.stopPropagation());
+  b.addEventListener("pointerup", (e) => e.stopPropagation());
+  b.addEventListener("click", (e) => { e.stopPropagation(); setPicture(!pictureOn); });
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && pictureOn) setPicture(false); });
+// Any control use keeps the picture on while it is showing.
+for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, noteActivity, true);
+$("pictureTimeout").addEventListener("change", () => { updatePictureStatus(); noteActivity(); });
+setPicture(false);
+
+/* ---------- text ---------- */
+$("textForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("textInput").value;
+  try {
+    await api("/api/text", { text, mode: "set" });
+    $("textInput").blur();
+  } catch (err) { showError(err.message); }
+});
+
+/* ---------- power ---------- */
+$("powerOn").addEventListener("click", () => api("/api/power", { on: true }).catch((e) => showError(e.message)));
+$("powerOff").addEventListener("click", () => api("/api/power", { on: false }).catch((e) => showError(e.message)));
+
+/* ---------- apps ---------- */
+let apps = [], favorites = [];
+const DEFAULT_FAVS = ["plex", "hulu", "netflix", "youtube", "tv", "disney", "max", "prime"];
+function renderApps() {
+  const fav = $("favApps");
+  fav.innerHTML = "";
+  const favApps = favorites.map((id) => apps.find((a) => a.id === id)).filter(Boolean);
+  if (!favApps.length) fav.innerHTML = '<span class="hint">No pinned apps. Open "All apps" to pin some.</span>';
+  for (const a of favApps) {
+    const b = document.createElement("button");
+    b.className = "btn"; b.textContent = a.name;
+    b.addEventListener("click", () => launch(a));
+    fav.appendChild(b);
+  }
+  const all = $("allApps");
+  all.innerHTML = "";
+  for (const a of apps) {
+    const label = document.createElement("label");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = favorites.includes(a.id);
+    cb.addEventListener("change", () => toggleFav(a.id, cb.checked));
+    const name = document.createElement("span"); name.textContent = a.name;
+    const open = document.createElement("button");
+    open.type = "button"; open.textContent = "Open";
+    open.setAttribute("aria-label", "Open " + a.name);
+    open.addEventListener("click", (e) => { e.preventDefault(); launch(a); });
+    label.append(cb, name, open);
+    all.appendChild(label);
+  }
+}
+async function launch(a) {
+  try { await api("/api/launch", { id: a.id }); } catch (e) { showError(e.message); }
+}
+async function toggleFav(id, on) {
+  favorites = on ? [...favorites, id] : favorites.filter((f) => f !== id);
+  try { favorites = (await api("/api/favorites", { favorites })).favorites; } catch (e) { showError(e.message); }
+  renderApps();
+}
+async function loadApps() {
+  try {
+    const r = await api("/api/apps");
+    apps = r.apps; favorites = r.favorites;
+    if (!favorites.length) {
+      // First run: pin common streaming apps that are installed.
+      favorites = apps.filter((a) => DEFAULT_FAVS.some((w) => a.name.toLowerCase() === w ||
+        a.name.toLowerCase().startsWith(w + " "))).map((a) => a.id);
+      if (favorites.length) api("/api/favorites", { favorites }).catch(() => {});
+    }
+    renderApps();
+  } catch (e) {
+    $("favApps").innerHTML = "";
+    const s = document.createElement("span"); s.className = "err"; s.textContent = "Could not load apps: " + e.message;
+    $("favApps").appendChild(s);
+    setTimeout(loadApps, 10000);
+  }
+}
+loadApps();
+
+/* ---------- Sonos volume ---------- */
+function showVolume(v) {
+  if (!v || v.error) { $("volText").textContent = "–"; $("volSub").textContent = "Sonos offline"; return; }
+  $("volText").textContent = v.muted ? "Muted" : String(v.volume);
+  $("volSub").textContent = v.muted ? "Sonos " + v.volume : "Sonos";
+  $("volBtn").setAttribute("aria-label", "Sonos volume " + v.volume + (v.muted ? ", muted. Press to unmute" : ". Press to mute"));
+}
+
+/* ---------- state ---------- */
+async function poll() {
+  try {
+    const s = await api("/api/state");
+    const p = s.playing;
+    let np = s.app ? s.app : "";
+    if (p && p.title) {
+      np += (np ? " · " : "") + (p.series ? p.series + (p.season ? ` S${p.season}` : "") + (p.episode ? `E${p.episode}` : "") + ": " : "") + p.title;
+    }
+    $("nowPlaying").textContent = np;
+    // Two sentences, with a line break between them.
+    const [hint1, hint2] = s.keyboard === "Focused"
+      ? ["A text field is selected on the TV.", "Send replaces what is in it."]
+      : ["Select a search field on the TV first.", "Send replaces what is in the field."];
+    $("kbHint").replaceChildren(hint1, document.createElement("br"), hint2);
+    $("autostart").checked = s.autostart;
+    showVolume(s.sonos);
+  } catch (e) { /* shown via other calls */ }
+  setTimeout(poll, 3000);
+}
+poll();
+
+/* ---------- settings ---------- */
+api("/api/settings").then((s) => {
+  $("autostart").checked = s.autostart;
+  if (s.access_code) {
+    $("codeLine").innerHTML = "";
+    $("codeLine").append("Other devices (iPad): open http://" + s.hostname + ":" + s.port + " and enter code ");
+    const c = document.createElement("span"); c.className = "code"; c.textContent = s.access_code;
+    $("codeLine").appendChild(c);
+  }
+}).catch(() => {});
+$("autostart").addEventListener("change", async (e) => {
+  try { e.target.checked = (await api("/api/autostart", { enabled: e.target.checked })).autostart; }
+  catch (err) { showError(err.message); e.target.checked = !e.target.checked; }
+});
+</script>
+</body>
+</html>
