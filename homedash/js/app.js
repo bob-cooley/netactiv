@@ -52,17 +52,29 @@ root.append(grid);
 const overlay = el("div", { class: "overlay", hidden: true, role: "dialog", "aria-modal": "true", "aria-labelledby": "full-title" });
 root.append(overlay);
 let fullUpdater = null;
+let closeTimer = null;
+const FADE_MS = 250; // matches the fade in css/app.css
 
 function route() {
   const id = location.hash.replace(/^#\/?/, "");
   const p = PANELS.find((x) => x.id === id);
   if (fullUpdater) { updaters.delete(fullUpdater); fullUpdater = null; }
-  overlay.innerHTML = "";
+  clearTimeout(closeTimer);
   if (!p) {
-    overlay.hidden = true;
+    // Fade the full view out (main-screen panels fade back in via CSS), then remove it.
     document.body.classList.remove("has-overlay");
+    if (overlay.hidden) return;
+    overlay.classList.add("closing");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    closeTimer = setTimeout(() => {
+      overlay.hidden = true;
+      overlay.classList.remove("closing");
+      overlay.innerHTML = "";
+    }, reduce ? 0 : FADE_MS);
     return;
   }
+  overlay.classList.remove("closing");
+  overlay.innerHTML = "";
   const body = el("div", { class: "full-body" });
   const back = el("button", { class: "back", onclick: closeFull }, icon("back"), el("span", {}, "Home"));
   overlay.append(el("div", { class: "full-head" }, back, el("h2", { id: "full-title" }, p.title)), body);

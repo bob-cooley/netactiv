@@ -31,8 +31,17 @@ body {
   overscroll-behavior: none;
 }
 body.has-overlay { overflow: hidden; }
-/* While a full view is open, hide the main-screen panels so they don't show through it. */
-body.has-overlay #app > :not(.overlay) { visibility: hidden; }
+/* While a full view is open, hide the main-screen panels so they don't show through it.
+   Panels and full views cross-fade (0.25 s; FADE_MS in js/app.js matches). */
+#app > :not(.overlay) { transition: opacity 0.25s ease, visibility 0.25s; }
+body.has-overlay #app > :not(.overlay) { opacity: 0; visibility: hidden; }
+.overlay:not([hidden]) { animation: fade-in 0.25s ease; }
+.overlay.closing { opacity: 0; transition: opacity 0.25s ease; pointer-events: none; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #app > :not(.overlay), .overlay.closing { transition: none; }
+  .overlay:not([hidden]) { animation: none; }
+}
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
