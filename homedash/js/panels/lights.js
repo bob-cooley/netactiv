@@ -65,7 +65,9 @@ export const lights = {
 
 // ---- color wheel (red at top, clockwise, white center; like the LIFX app) ----
 function colorWheel() {
-  const canvas = el("canvas", { class: "wheel-canvas", "aria-hidden": "true" });
+  // The wheel colors are drawn by CSS gradients (see .wheel-canvas in css/app.css), not pixel by
+  // pixel: same colors, no work for the processor, so opening Lights doesn't stall the fade.
+  const canvas = el("div", { class: "wheel-canvas", "aria-hidden": "true" });
   const handle = el("div", { class: "wheel-handle" });
   const readout = el("div", { class: "readout" });
   const wrap = el("div", { class: "wheel", role: "slider", tabindex: "0",
@@ -77,25 +79,6 @@ function colorWheel() {
     const rect = wrap.getBoundingClientRect();
     if (!rect.width) return;
     size = rect.width;
-    const dpr = window.devicePixelRatio || 1;
-    const px = Math.round(size * dpr);
-    canvas.width = canvas.height = px;
-    const ctx = canvas.getContext("2d");
-    const img = ctx.createImageData(px, px);
-    const r = px / 2;
-    for (let y = 0; y < px; y++) {
-      for (let x = 0; x < px; x++) {
-        const dx = x - r, dy = y - r;
-        const d = Math.sqrt(dx * dx + dy * dy);
-        const i = (y * px + x) * 4;
-        if (d > r) { img.data[i + 3] = 0; continue; }
-        const h = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
-        const [R, G, B] = hsvToRgb(h, d / r, 1);
-        img.data[i] = R; img.data[i + 1] = G; img.data[i + 2] = B;
-        img.data[i + 3] = d > r - 1 ? Math.round((r - d) * 255) : 255;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
     place();
   }
 

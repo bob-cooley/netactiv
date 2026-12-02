@@ -51,7 +51,11 @@ export const appletv = {
     // The time stamp makes the browser fetch the remote page fresh each time this view opens,
     // instead of reusing a saved copy.
     const src = CONFIG.remoteUrl + (CONFIG.remoteUrl.includes("?") ? "&" : "?") + "t=" + Date.now();
-    const frame = el("iframe", { class: "remote-frame", src, title: "Apple TV remote with live picture" });
+    const frame = el("iframe", { class: "remote-frame", title: "Apple TV remote with live picture" });
+    // Load the remote page after the view has faded in, so loading it doesn't stutter the fade;
+    // it then fades in on its own (.remote-frame.loaded in css/app.css).
+    frame.addEventListener("load", () => { if (frame.src) frame.classList.add("loaded"); });
+    setTimeout(() => { if (frame.isConnected) frame.src = src; }, 260);
     body.append(el("div", { class: "atv-full" }, frame));
     return () => {};
   },
