@@ -31,6 +31,8 @@ body {
   overscroll-behavior: none;
 }
 body.has-overlay { overflow: hidden; }
+/* While a full view is open, hide the main-screen panels so they don't show through it. */
+body.has-overlay #app > :not(.overlay) { visibility: hidden; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
@@ -250,7 +252,8 @@ button { cursor: pointer; touch-action: manipulation; }
 
 /* ---------- full-screen views ---------- */
 .overlay {
-  position: fixed; inset: 0; z-index: 10; background: var(--bg);
+  /* See-through: the neuro background keeps running behind the full views. */
+  position: fixed; inset: 0; z-index: 10; background: transparent;
   display: flex; flex-direction: column;
   padding: max(var(--pad), calc(env(safe-area-inset-top) + 28px)) max(var(--pad), env(safe-area-inset-right)) max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
   gap: var(--gap);
@@ -262,7 +265,8 @@ button { cursor: pointer; touch-action: manipulation; }
   display: inline-flex; align-items: center; gap: 4px; font-weight: 600;
 }
 .full-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.card { background: var(--card); border-radius: var(--radius); padding: var(--pad); }
+/* Full-view cards match the main-screen panels: about 20% opaque, white pinline. */
+.card { background: rgba(28, 28, 34, 0.2); border: 1px solid #fff; border-radius: var(--radius); padding: var(--pad); }
 .card h2 { margin: 0 0 14px; font-size: 18px; color: var(--muted); font-weight: 600; }
 
 /* Lights full */
@@ -301,7 +305,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .bright-power .icon { width: 36px; height: 36px; }
 .bright-power[aria-pressed="true"] { background: #55555f; color: #fff; }
 .bright.is-off .bright-power { background: var(--accent); color: var(--accent-ink); }
-.tabs { display: flex; gap: 10px; background: var(--card); border-radius: 26px; padding: 8px; }
+.tabs { display: flex; gap: 10px; background: rgba(28, 28, 34, 0.2); border-radius: 26px; padding: 8px; }
 .tab { flex: 1; min-height: 56px; border-radius: 20px; border: 0; background: var(--card-2); color: var(--muted); font-size: 18px; font-weight: 600; }
 .tab[aria-selected="true"] { background: var(--card-3); color: var(--accent); }
 .whites, .effects, .themes { display: flex; flex-direction: column; gap: 20px; justify-content: center; max-width: 760px; }
@@ -344,7 +348,7 @@ button { cursor: pointer; touch-action: manipulation; }
 
 /* Apple TV full */
 .atv-full { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.remote-frame { flex: 1; width: 100%; border: 0; border-radius: var(--radius); background: var(--card); }
+.remote-frame { flex: 1; width: 100%; border: 0; border-radius: var(--radius); background: transparent; }
 
 /* ---------- dialog, toast, dev ---------- */
 .dialog {

@@ -10,11 +10,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TV Remote">
 <title>Apple TV Remote</title>
+<script>if (window.top !== window.self) document.documentElement.classList.add("embedded");</script>
 <style>
   :root {
     --bg: #0d0d0f; --panel: #1a1a1e; --panel-2: #26262b; --line: #3a3a41;
     --text: #f2f2f5; --muted: #a8a8b3; --accent: #0a84ff; --focus: #ffd60a; --bad: #ff8a80;
     --radius: 14px;
+    color-scheme: dark; /* must match the dashboard, or browsers draw this page solid when embedded */
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
@@ -95,6 +97,11 @@
   .code { font-variant-numeric: tabular-nums; letter-spacing: .2em; font-size: 1.2rem; }
   .err { color: var(--bad); }
   kbd { background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; font-size: .8rem; }
+  /* Shown inside the dashboard: light opacity so the dashboard's animated background flows through.
+     Opened on its own, the page keeps its solid background. */
+  html.embedded { background: transparent; }
+  html.embedded body { background: rgba(13, 13, 15, 0.25); }
+  html.embedded .card { background: rgba(26, 26, 30, 0.25); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
