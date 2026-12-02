@@ -15,6 +15,8 @@ export const CONFIG = {
     kelvinMax: 9000,
   },
 
+  lava: { name: "Lava Lamp" },
+
   sonos: {
     rooms: {
       living_room: "Living Room",

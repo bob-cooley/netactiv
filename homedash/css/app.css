@@ -244,14 +244,43 @@ button { cursor: pointer; touch-action: manipulation; }
 .vol-range::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0; }
 
 /* ---------- Lights small ---------- */
-.light-small { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.light-small { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.lamp-row { display: flex; align-items: center; gap: 16px; }
+.lamp-text { display: flex; flex-direction: column; gap: 2px; }
 .light-toggle {
-  width: min(150px, 80%); aspect-ratio: 1; border-radius: 50%; border: 0;
+  width: 84px; flex: none; aspect-ratio: 1; border-radius: 50%; border: 0;
   background: var(--card-2); color: var(--muted);
   display: flex; align-items: center; justify-content: center;
   transition: box-shadow 0.3s, background 0.3s;
 }
-.light-toggle .icon { width: 56px; height: 56px; }
+.light-toggle .icon { width: 38px; height: 38px; }
+
+/* Lava lamp button: Bob's lamp artwork, lava canvas showing through the clear glass. */
+.lava-btn {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  background: transparent; border: 0; padding: 4px 0 0; position: relative; text-align: center;
+  overflow: hidden; /* keeps the glow inside the panel */
+}
+.lava-btn:disabled { opacity: 0.5; }
+.lava-btn .lamp-text { align-items: center; }
+.lava-lamp { position: relative; flex: 1; min-height: 0; aspect-ratio: 372 / 929; max-width: 100%; }
+/* Warm glow behind the lamp while it's on (static, so it costs nothing per frame). */
+.lava-lamp::before {
+  content: ""; position: absolute; left: -40%; right: -40%; top: 5%; bottom: 25%;
+  background: radial-gradient(closest-side, rgba(255, 110, 30, 0.35), rgba(255, 110, 30, 0));
+  opacity: 0; transition: opacity 0.8s ease; pointer-events: none;
+}
+.lava-btn[aria-pressed="true"] .lava-lamp::before { opacity: 1; }
+.lava-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* The glass area of the artwork (measured from the image), slightly larger so the white
+   outline covers the edges. */
+.lava-glass {
+  position: absolute; left: 10.49%; top: 20.27%; width: 79.29%; height: 41.6%;
+  clip-path: polygon(26.27% 0, 73.75% 0, 100% 100%, 0 100%);
+}
+.lava-glass canvas { width: 100%; height: 100%; display: block; transition: filter 0.8s ease; }
+/* Off: the lava freezes where it is, grey and darker. */
+.lava-glass.off canvas { filter: grayscale(1) brightness(0.45); }
 .light-toggle[aria-pressed="true"] {
   background: var(--glow); color: #111;
   box-shadow: 0 0 60px -6px var(--glow);
@@ -419,9 +448,10 @@ button { cursor: pointer; touch-action: manipulation; }
   .sonos-src { aspect-ratio: auto; height: 96px; gap: 6px; }
   .sonos-src .icon { width: 30px; height: 30px; }
 
-  .light-small { flex-direction: row; justify-content: flex-start; gap: 16px; }
   .light-toggle { width: 72px; flex: none; }
   .light-toggle .icon { width: 32px; height: 32px; }
+  .lava-btn { flex: none; }
+  .lava-lamp { flex: none; height: 220px; }
 
   .light-pane { grid-template-columns: 1fr; }
   .bright-track { width: 100%; min-height: 200px; }

@@ -9,6 +9,7 @@ export class MockBackend {
   constructor() {
     this.state = {
       light: { on: true, brightness: 75, mode: "color", hue: 277, sat: 86, kelvin: 3500, effect: null, theme: null },
+      lava: { on: true, available: true },
       sonos: {
         rooms: {
           living_room: { group: "living_room", source: "tv", volume: 30, muted: false, playing: true, night: false, speech: false },
@@ -61,6 +62,11 @@ export class MockBackend {
       case "light.theme":
         // A single-zone bulb takes one random color from the theme (HA LIFX docs).
         Object.assign(s.light, { on: true, mode: "color", hue: Math.floor(Math.random() * 360), sat: 60 + Math.floor(Math.random() * 40), theme: d.name, effect: null });
+        break;
+
+      // ---- lava lamp plug ----
+      case "lava.set":
+        s.lava.on = !!d.on;
         break;
 
       // ---- sonos ----

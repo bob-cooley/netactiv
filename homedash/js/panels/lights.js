@@ -3,6 +3,7 @@
 import { CONFIG } from "../config.js";
 import { call } from "../store.js";
 import { el, icon, attempt, throttle, hsvToRgb, kelvinToRgb, rgbCss, lightColor } from "../ui.js";
+import { lavaLamp } from "../lava.js";
 
 const setLight = throttle((d) => attempt(() => call("light.set", d), "Light"), 200);
 
@@ -11,12 +12,22 @@ export const lights = {
   title: "Lights",
 
   small(body) {
+    // Living Room Lamp: a row at the top.
     const btn = el("button", { class: "light-toggle", "aria-pressed": "false",
       onclick: () => attempt(() => call("light.set", { on: !current.on }), "Light") }, icon("bulb"));
     const label = el("div", { class: "light-label" });
     const name = el("div", { class: "light-name" }, CONFIG.light.name);
-    body.append(el("div", { class: "light-small" }, btn, name, label));
-    let current = {};
+    const lampRow = el("div", { class: "lamp-row" }, btn, el("div", { class: "lamp-text" }, name, label));
+
+    // Lava lamp: the lamp artwork is the button; animated lava while the plug is on.
+    const lava = lavaLamp();
+    const lavaLabel = el("div", { class: "light-label" });
+    const lavaBtn = el("button", { class: "lava-btn", "aria-pressed": "false",
+      onclick: () => attempt(() => call("lava.set", { on: !lavaState.on }), "Lava lamp") },
+      lava.node, el("div", { class: "lamp-text" }, el("div", { class: "light-name" }, CONFIG.lava.name), lavaLabel));
+
+    body.append(el("div", { class: "light-small" }, lampRow, lavaBtn));
+    let current = {}, lavaState = {};
     return (s) => {
       current = s.light;
       const rgb = rgbCss(lightColor(current));
@@ -24,6 +35,16 @@ export const lights = {
       btn.setAttribute("aria-label", `${CONFIG.light.name}: ${current.on ? "on" : "off"}. Tap to turn ${current.on ? "off" : "on"}`);
       btn.style.setProperty("--glow", current.on ? rgb : "transparent");
       label.textContent = current.on ? `On · ${current.brightness}%` : "Off";
+
+      lavaState = s.lava || { on: false, available: false };
+      const ready = lavaState.available;
+      lava.setOn(lavaState.on);
+      lavaBtn.disabled = !ready;
+      lavaBtn.setAttribute("aria-pressed", String(lavaState.on));
+      lavaBtn.setAttribute("aria-label", ready
+        ? `${CONFIG.lava.name}: ${lavaState.on ? "on" : "off"}. Tap to turn ${lavaState.on ? "off" : "on"}`
+        : `${CONFIG.lava.name}: ${lavaState.setUp === false ? "not set up yet" : "unavailable"}`);
+      lavaLabel.textContent = !ready ? (lavaState.setUp === false ? "Not set up yet" : "Unavailable") : lavaState.on ? "On" : "Off";
     };
   },
 
