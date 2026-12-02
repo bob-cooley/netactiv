@@ -244,8 +244,9 @@ button { cursor: pointer; touch-action: manipulation; }
 .vol-range::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0; }
 
 /* ---------- Lights small ---------- */
-/* Living Room Lamp at the top (original circle size, centered), lava lamp below at the same width. */
-.light-small { --lamp-w: min(150px, 80%); flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* Living Room Lamp at the top (original circle size, centered). The lava lamp below fills the
+   height that is left, up to the circle's width, so its name and status always fit under it. */
+.light-small { --lamp-w: min(150px, 80%); flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 24px; }
 .lamp-row { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .lamp-text { display: flex; flex-direction: column; align-items: center; gap: 0; line-height: 1.25; }
 .light-toggle {
@@ -261,10 +262,14 @@ button { cursor: pointer; touch-action: manipulation; }
   width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px;
   background: transparent; border: 0; padding: 0; position: relative; text-align: center;
   overflow: hidden; /* keeps the glow inside the panel */
+  flex: 1 1 0; min-height: 0;
 }
 .lava-btn:disabled { opacity: 0.5; }
 .lava-btn .lamp-text { align-items: center; }
-.lava-lamp { position: relative; flex: none; width: var(--lamp-w); aspect-ratio: 372 / 929; }
+.lava-lamp {
+  position: relative; aspect-ratio: 372 / 929;
+  flex: 1 1 0; min-height: 0; width: auto; max-height: 374px; /* 374 px tall = 150 px wide */
+}
 /* Warm glow behind the lamp while it's on (static, so it costs nothing per frame). */
 .lava-lamp::before {
   content: ""; position: absolute; left: -40%; right: -40%; top: 5%; bottom: 25%;
@@ -423,6 +428,9 @@ button { cursor: pointer; touch-action: manipulation; }
   .grid { grid-template-columns: 1fr 1fr; flex: none; }   /* natural height: panels never squeeze and overlap */
   .panel { min-height: auto; }
   .panel-appletv { grid-column: 1 / -1; }
+  /* Panels take their natural height here, so the lava lamp uses its full width. */
+  .lava-btn { flex: none; }
+  .lava-lamp { flex: none; width: var(--lamp-w); max-height: none; }
 }
 
 /* ---------- phones (portrait under 700 px wide, or landscape under 500 px tall) ----------
@@ -450,12 +458,14 @@ button { cursor: pointer; touch-action: manipulation; }
   .sonos-src .icon { width: 30px; height: 30px; }
 
   /* Phones: original compact lamp row (72 px circle), lava lamp the same width. */
-  .light-small { --lamp-w: 72px; align-items: stretch; }
+  .light-small { --lamp-w: 72px; align-items: stretch; gap: 6px; }
   .lamp-row { flex-direction: row; justify-content: flex-start; gap: 16px; }
   .lamp-text { align-items: flex-start; }
   .light-toggle .icon { width: 32px; height: 32px; }
   .lava-btn { flex-direction: row; justify-content: flex-start; gap: 16px; }
   .lava-btn .lamp-text { align-items: flex-start; }
+  .lava-btn { flex: none; }
+  .lava-lamp { flex: none; width: var(--lamp-w); max-height: none; }
 
   .light-pane { grid-template-columns: 1fr; }
   .bright-track { width: 100%; min-height: 200px; }
@@ -468,4 +478,11 @@ button { cursor: pointer; touch-action: manipulation; }
   .wheel { flex: none; width: min(100%, 340px); }
   .bright-col { flex: none; height: 220px; }
   .remote-frame { flex: none; height: max(520px, calc(100vh - 110px)); }
+}
+
+/* Demo only (added by demo/build_demo.py): full-size lava lamp, lamps spaced evenly. */
+@media (min-width: 1101px) and (min-height: 501px) {
+  .light-small { justify-content: space-evenly; gap: 24px; }
+  .lava-btn { flex: 0 1 auto; }
+  .lava-lamp { flex: 0 1 auto; height: 374px; max-height: none; }
 }
