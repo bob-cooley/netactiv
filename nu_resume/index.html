@@ -96,12 +96,20 @@
 
       <section class="panel" data-panel="resume">
         <div class="panel-inner">
-          <p class="title-line">Communications Strategist / Digital Workplace Leader</p>
-          <p class="contact-line">
-            <a href="#" class="email-link" data-user="bob" data-domain="bobcooley.nyc"></a> &middot; <a href="#" class="phone-link" data-a="917" data-b="586" data-c="7704"></a> &middot; Greenwich Village, NYC
-          </p>
+          <div class="resume-intro">
+            <div class="resume-intro-text">
+              <p class="title-line">Communications Strategist / Digital Workplace Leader</p>
+              <p class="contact-line">
+                <a href="#" class="email-link" data-user="bob" data-domain="bobcooley.nyc"></a> &middot; <a href="#" class="phone-link" data-a="917" data-b="586" data-c="7704"></a> &middot; Greenwich Village, NYC
+              </p>
 
-          <p class="summary-lede">Strategic thought leader who champions teamwork, innovation, and creative problem solving — bridging communications, technology, and culture to drive measurable business outcomes while cultivating a positive, collaborative work culture.</p>
+              <p class="summary-lede">Strategic thought leader who champions teamwork, innovation, and creative problem solving — bridging communications, technology, and culture to drive measurable business outcomes while cultivating a positive, collaborative work culture.</p>
+            </div>
+            <div class="portrait-wrap">
+              <img id="portrait-src" class="photo-source-hidden" src="assets/portrait-circle.jpg" width="480" height="480" alt="">
+              <canvas id="portrait-canvas" width="480" height="480" role="img" aria-label="Portrait of Bob Cooley"></canvas>
+            </div>
+          </div>
 
           <div class="metric-grid">
             <div class="metric-item"><span class="metric-value">347%</span><span class="metric-label">Platform adoption increase</span></div>
@@ -245,9 +253,10 @@
   <script src="globe-b.js"></script>
   <script src="globe-c.js"></script>
   <script src="app.js"></script>
-
-  <!-- TEMP: photo effect test, remove along with the files above -->
   <script src="photo-ascii-wipe.js"></script>
+  <script src="portrait.js"></script>
+
+  <!-- TEMP: photo effect test page, remove along with photo-test.js -->
   <script src="photo-test.js"></script>
 </body>
 </html>

@@ -273,6 +273,11 @@ button, select {
   letter-spacing: -0.01em;
   margin-bottom: 10px;
 }
+.resume-intro { display: flex; align-items: flex-start; gap: 32px; }
+.resume-intro-text { flex: 1; min-width: 0; }
+.portrait-wrap { flex: 0 0 240px; width: 240px; height: 240px; margin-top: var(--portrait-offset, 0px); }
+#portrait-canvas { display: block; width: 240px; height: 240px; border-radius: 50%; }
+
 .title-line { font-size: 16px; font-weight: 500; color: var(--text-dim); margin-bottom: 18px; }
 .contact-line { font-size: 13px; color: var(--text-dim); }
 .contact-line a, .contact-list a { color: var(--accent); text-decoration: none; }
@@ -468,6 +473,8 @@ button, select {
   .panel { padding: calc(var(--header-h) + 24px) 20px 104px; align-items: flex-start; }
   .panel-inner { padding-top: 8px; }
   .metric-grid { grid-template-columns: repeat(2, 1fr); }
+  .resume-intro { flex-direction: column-reverse; gap: 24px; }
+  .portrait-wrap { margin-top: 0; }
   .contact-list li { flex-direction: column; gap: 4px; }
   .contact-label { width: auto; }
 }
