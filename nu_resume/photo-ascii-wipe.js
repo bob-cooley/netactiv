@@ -11,13 +11,34 @@ window.PhotoAsciiWipe = (function () {
   const HOLD_MS = 1500;
   const DURATION_MS = 2800;
 
-  // Dark Sonnet keeps the original green-on-near-black look. Retrofuturish
-  // flips to theme-colored characters on the theme background, with
-  // luminance inverted so the dark-on-light image still reads as a positive.
+  // Dark Sonnet: characters run a hot gradient (ember red in the shadows,
+  // orange midtones, amber highlights) on near-black, pulsing gently while
+  // the wipe plays. Retrofuturish: theme-colored characters on the theme
+  // background, luminance inverted so dark-on-light still reads as a positive.
+  const HOT_STOPS = [
+    [0.00, [110, 20, 10]],
+    [0.45, [220, 70, 15]],
+    [0.75, [255, 130, 30]],
+    [1.00, [255, 200, 90]],
+  ];
+  const PULSE_HZ = 0.9;
+
+  function hotColor(v) {
+    for (let i = 1; i < HOT_STOPS.length; i++) {
+      const [p1, c1] = HOT_STOPS[i];
+      if (v <= p1) {
+        const [p0, c0] = HOT_STOPS[i - 1];
+        const t = (v - p0) / (p1 - p0);
+        return [0, 1, 2].map(k => Math.round(c0[k] + (c1[k] - c0[k]) * t)).join(',');
+      }
+    }
+    return HOT_STOPS[HOT_STOPS.length - 1][1].join(',');
+  }
+
   function themeStyle() {
     const root = document.documentElement;
     if (root.getAttribute('data-theme') !== 'retrofuturish') {
-      return { bg: BG, rgb: '90,255,150', invert: false, maxAlpha: 0.68 };
+      return { bg: BG, hot: true, invert: false, maxAlpha: 0.75 };
     }
     const cs = getComputedStyle(root);
     return {
@@ -85,8 +106,17 @@ window.PhotoAsciiWipe = (function () {
         const ch = RAMP[Math.min(RAMP.length - 1, Math.floor(v * RAMP.length))];
         if (ch !== ' ') {
           const toned = Math.pow(v, 1.4);
-          const alpha = Math.min(style.maxAlpha, toned * 0.75 + 0.12);
-          ctx.fillStyle = `rgba(${style.rgb},${alpha})`;
+          let alpha = Math.min(style.maxAlpha, toned * 0.75 + 0.12);
+          let rgb = style.rgb;
+          if (style.hot) {
+            // Diagonal wave: each cell's phase follows its position, so the
+            // glow rolls across the grid instead of the whole thing blinking.
+            const phase = ((c.x + c.y) / (W + H)) * Math.PI * 2;
+            const p = 0.5 + 0.5 * Math.sin((elapsed / 1000) * Math.PI * 2 * PULSE_HZ - phase);
+            alpha *= 0.7 + 0.3 * p;
+            rgb = hotColor(Math.max(0, Math.min(1, v + 0.12 * (p - 0.5))));
+          }
+          ctx.fillStyle = `rgba(${rgb},${alpha})`;
           ctx.fillText(ch, c.x, c.y);
         }
       }
