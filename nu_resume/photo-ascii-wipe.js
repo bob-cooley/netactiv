@@ -8,7 +8,7 @@ window.PhotoAsciiWipe = (function () {
   const CELL_CSS = 8;
   const RAMP = ' .:-=+*#%@';
   const BG = '#0a0a0f';
-  const HOLD_MS = 1500;
+  const HOLD_MS = 1000;
   const DURATION_MS = 1400;
 
   // Dark Sonnet: characters run a hot gradient (ember red in the shadows,
