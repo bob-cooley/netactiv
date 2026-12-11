@@ -1,0 +1,8 @@
+# Make browsers re-check these files with the server on every load, so a
+# deploy shows up on the next refresh in any browser. Unchanged files come
+# back as a quick 304 Not Modified, so this costs almost nothing.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html?|css|js|jpe?g|png|webp|svg|pdf)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
