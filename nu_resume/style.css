@@ -265,14 +265,6 @@ button, select {
 
 .panel-inner { max-width: 780px; width: 100%; margin: 0 auto; }
 
-.eyebrow {
-  font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin-bottom: 14px;
-}
 .name {
   font-family: 'Jost', 'Poppins', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-weight: 300;
