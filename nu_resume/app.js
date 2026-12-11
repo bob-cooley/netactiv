@@ -205,10 +205,44 @@
     }
   });
 
-  // ---------- Dev: reload & clear cache ----------
+  // ---------- Dev: flush cache & reload ----------
+  // A plain reload lets the browser serve scripts, styles and images from its
+  // HTTP cache. Re-fetching each same-origin file with cache: 'reload' forces
+  // a fresh copy from the server and overwrites the cached one, so the reload
+  // that follows picks up the new files. The ?flush= param forces fresh HTML
+  // and is stripped again on load.
 
-  document.getElementById('reload-cache-btn').addEventListener('click', function () {
+  var flushUrl = new URL(location.href);
+  if (flushUrl.searchParams.has('flush')) {
+    flushUrl.searchParams.delete('flush');
+    history.replaceState(null, '', flushUrl.pathname + flushUrl.search + flushUrl.hash);
+  }
+
+  var reloadBtn = document.getElementById('reload-cache-btn');
+  reloadBtn.addEventListener('click', function () {
+    reloadBtn.disabled = true;
+    reloadBtn.textContent = 'Flushing…';
     try { localStorage.clear(); } catch (e) {}
-    location.reload();
+
+    var urls = [location.href.split('#')[0]];
+    document.querySelectorAll('script[src], link[rel="stylesheet"][href], img[src]').forEach(function (el) {
+      var u = new URL(el.src || el.href, location.href);
+      if (u.origin === location.origin) urls.push(u.href);
+    });
+
+    var jobs = urls.map(function (u) {
+      return fetch(u, { cache: 'reload', credentials: 'same-origin' }).catch(function () {});
+    });
+    if (window.caches && caches.keys) {
+      jobs.push(caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      }).catch(function () {}));
+    }
+
+    Promise.all(jobs).then(function () {
+      var next = new URL(location.href);
+      next.searchParams.set('flush', Date.now());
+      location.replace(next.href);
+    });
   });
 })();
