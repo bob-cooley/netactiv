@@ -17,7 +17,7 @@ export const CONFIG = {
 
   lava: { name: "Lava Lamp" },
 
-  blacklight: { name: "Blacklights" },
+  blacklight: { name: "Bedroom Blacklight" },
 
   sonos: {
     rooms: {
