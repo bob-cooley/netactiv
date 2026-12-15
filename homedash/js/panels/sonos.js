@@ -10,7 +10,7 @@ const ROOMS = CONFIG.sonos.rooms;
 
 export const sonos = {
   id: "sonos",
-  title: "Sonos",
+  title: "Audio / Sonos",
 
   small(body) {
     const src = sourceControls(EXTRA_ROOMS);
