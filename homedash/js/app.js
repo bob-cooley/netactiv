@@ -18,7 +18,7 @@ function tick() {
 tick();
 setInterval(tick, 10000);
 
-root.append(el("header", { class: "top" }, el("h1", {}, "Home"), el("div", { class: "time" }, clock, dateEl)));
+root.append(el("header", { class: "top" }, el("h1", {}, "Bob's house"), el("div", { class: "time" }, clock, dateEl)));
 
 // ---- connection notice (real devices only; hidden when connected) ----
 const connNote = el("div", { class: "conn-note", role: "status", hidden: true });
