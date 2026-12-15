@@ -39,6 +39,8 @@ export const ICONS = {
   home: svg('<rect x="4" y="6" width="16" height="10" rx="1.5"/><path d="M9 19h6"/>'),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   check: svg('<path d="M5 12l5 5 9-10"/>'),
+  // Blacklight: a tube with rays.
+  blacklight: svg('<rect x="3" y="9.5" width="18" height="5" rx="2.5"/><path d="M7 4.5v2.5M12 3.5v3.5M17 4.5v2.5M7 17v2.5M12 17v3.5M17 17v2.5"/>'),
   bulb: svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>'),
 };
 

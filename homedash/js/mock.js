@@ -10,6 +10,7 @@ export class MockBackend {
     this.state = {
       light: { on: true, brightness: 75, mode: "color", hue: 277, sat: 86, kelvin: 3500, effect: null, theme: null },
       lava: { on: true, available: true },
+      blacklight: { on: false, available: true, offline: 0 },
       sonos: {
         rooms: {
           living_room: { group: "living_room", source: "tv", volume: 30, muted: false, playing: true, night: false, speech: false },
@@ -67,6 +68,11 @@ export class MockBackend {
       // ---- lava lamp plug ----
       case "lava.set":
         s.lava.on = !!d.on;
+        break;
+
+      // ---- blacklights (both plugs together) ----
+      case "blacklight.set":
+        s.blacklight.on = !!d.on;
         break;
 
       // ---- sonos ----

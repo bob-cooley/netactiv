@@ -27,8 +27,15 @@ export const lights = {
       onclick: () => attempt(() => call("lava.set", { on: !lavaState.on }), "Lava lamp") },
       lava.node, el("div", { class: "lamp-text" }, el("div", { class: "light-name" }, CONFIG.lava.name), lavaLabel));
 
-    body.append(el("div", { class: "light-small" }, lampRow, lavaBtn));
-    let current = {}, lavaState = {};
+    // Blacklights: both plugs as one button, styled like the Living Room Lamp.
+    const blBtn = el("button", { class: "light-toggle blacklight-toggle", "aria-pressed": "false",
+      onclick: () => attempt(() => call("blacklight.set", { on: !blState.on }), "Blacklights") }, icon("blacklight"));
+    const blLabel = el("div", { class: "light-label" });
+    const blRow = el("div", { class: "lamp-row blacklight-row" }, blBtn,
+      el("div", { class: "lamp-text" }, el("div", { class: "light-name" }, CONFIG.blacklight.name), blLabel));
+
+    body.append(el("div", { class: "light-small" }, lampRow, lavaBtn, blRow));
+    let current = {}, lavaState = {}, blState = {};
     return (s) => {
       current = s.light;
       const rgb = rgbCss(lightColor(current));
@@ -46,6 +53,17 @@ export const lights = {
         ? `${CONFIG.lava.name}: ${lavaState.on ? "on" : "off"}. Tap to turn ${lavaState.on ? "off" : "on"}`
         : `${CONFIG.lava.name}: ${lavaState.setUp === false ? "not set up yet" : "unavailable"}`);
       lavaLabel.textContent = !ready ? (lavaState.setUp === false ? "Not set up yet" : "Unavailable") : lavaState.on ? "On" : "Off";
+
+      blState = s.blacklight || { on: false, available: false };
+      const blReady = blState.available;
+      const blText = !blReady ? (blState.setUp === false ? "Not set up yet" : "Unavailable")
+        : (blState.on ? "On" : "Off") + (blState.offline ? " · 1 plug offline" : "");
+      blBtn.disabled = !blReady;
+      blBtn.setAttribute("aria-pressed", String(!!blState.on));
+      blBtn.setAttribute("aria-label", blReady
+        ? `${CONFIG.blacklight.name}: ${blText}. Tap to turn ${blState.on ? "off" : "on"}`
+        : `${CONFIG.blacklight.name}: ${blText}`);
+      blLabel.textContent = blText;
     };
   },
 
