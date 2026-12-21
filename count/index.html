@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Character Counter</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://use.typekit.net">
+  <link rel="stylesheet" href="https://use.typekit.net/huu3rip.css">
+  <style>
+    :root {
+      --bg: #0b0c0e;
+      --panel: #141519;
+      --border: #26282e;
+      --text: #e4e4e4;
+      --muted: #7b7f88;
+      --accent: #00c8e0;
+      --font: "century-gothic-pro", "century-gothic", "Century Gothic Pro", "Century Gothic", Questrial, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+    .wrap { width: 100%; max-width: 900px; }
+    h1 {
+      font-weight: 400;
+      font-size: 22px;
+      letter-spacing: 0.04em;
+      margin-bottom: 20px;
+    }
+    h1 span { color: var(--accent); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .stat .n {
+      font-family: var(--mono);
+      font-size: 26px;
+      color: var(--text);
+      display: block;
+      line-height: 1.1;
+    }
+    .stat.primary .n { color: var(--accent); }
+    .stat .l {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-top: 4px;
+      display: block;
+    }
+    textarea {
+      width: 100%;
+      min-height: 50vh;
+      resize: vertical;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.5;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--accent); }
+    .bar {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button {
+      font-family: var(--font);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 16px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    .limit {
+      margin-left: auto;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .limit input {
+      width: 80px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .limit .left { font-family: var(--mono); color: var(--text); min-width: 60px; }
+    .limit .left.over { color: #ff4d4f; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>character <span>count</span></h1>
+
+    <div class="stats">
+      <div class="stat primary"><span class="n" id="chars">0</span><span class="l">Characters</span></div>
+      <div class="stat"><span class="n" id="nospace">0</span><span class="l">No spaces</span></div>
+      <div class="stat"><span class="n" id="words">0</span><span class="l">Words</span></div>
+      <div class="stat"><span class="n" id="sentences">0</span><span class="l">Sentences</span></div>
+      <div class="stat"><span class="n" id="paras">0</span><span class="l">Paragraphs</span></div>
+      <div class="stat"><span class="n" id="lines">0</span><span class="l">Lines</span></div>
+    </div>
+
+    <textarea id="text" placeholder="Paste or type text here" autofocus spellcheck="false"></textarea>
+
+    <div class="bar">
+      <button id="paste" type="button">Paste</button>
+      <button id="copy" type="button">Copy</button>
+      <button id="clear" type="button">Clear</button>
+      <label class="limit">Limit
+        <input id="limit" type="number" min="1" placeholder="none" inputmode="numeric">
+        <span class="left" id="left"></span>
+      </label>
+    </div>
+  </div>
+
+  <script>
+    const ta = document.getElementById('text');
+    const $ = id => document.getElementById(id);
+    const seg = typeof Intl !== 'undefined' && Intl.Segmenter
+      ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+      : null;
+
+    // Count user-perceived characters (emoji and accented letters count as one).
+    function countChars(s) {
+      if (!s) return 0;
+      if (seg) { let n = 0; for (const _ of seg.segment(s)) n++; return n; }
+      return Array.from(s).length;
+    }
+
+    function update() {
+      const s = ta.value;
+      const chars = countChars(s);
+      $('chars').textContent = chars.toLocaleString();
+      $('nospace').textContent = countChars(s.replace(/\s/g, '')).toLocaleString();
+      const words = s.trim() ? s.trim().split(/\s+/).length : 0;
+      $('words').textContent = words.toLocaleString();
+      const sentences = (s.match(/[^.!?]*[A-Za-z0-9][^.!?]*(?:[.!?]+|$)/g) || []).length;
+      $('sentences').textContent = sentences.toLocaleString();
+      const paras = s.trim() ? s.trim().split(/\n\s*\n/).length : 0;
+      $('paras').textContent = paras.toLocaleString();
+      $('lines').textContent = (s ? s.split('\n').length : 0).toLocaleString();
+
+      const lim = parseInt($('limit').value, 10);
+      const left = $('left');
+      if (lim > 0) {
+        const r = lim - chars;
+        left.textContent = r.toLocaleString();
+        left.classList.toggle('over', r < 0);
+      } else {
+        left.textContent = '';
+        left.classList.remove('over');
+      }
+    }
+
+    ta.addEventListener('input', update);
+    $('limit').addEventListener('input', () => {
+      try { localStorage.setItem('cc-limit', $('limit').value); } catch (e) {}
+      update();
+    });
+    $('clear').addEventListener('click', () => { ta.value = ''; update(); ta.focus(); });
+    $('copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(ta.value); }
+      catch (e) { ta.select(); document.execCommand('copy'); }
+    });
+    $('paste').addEventListener('click', async () => {
+      try { ta.value = await navigator.clipboard.readText(); update(); ta.focus(); }
+      catch (e) { ta.focus(); }
+    });
+
+    try { const l = localStorage.getItem('cc-limit'); if (l) $('limit').value = l; } catch (e) {}
+    update();
+  </script>
+</body>
+</html>
